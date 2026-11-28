@@ -15,50 +15,59 @@ sources:
       # NEWS — loaded by: news_to_sftp_dag → sftp_to_snowflake_dagv2
       # Source: Finnhub API (financial news by stock symbol)
       # ----------------------------------------------------------------
-      - name: LASTN_FI_NEWS
+      - name: NEWS_DAG_ABRAHAM_A
         description: Daily financial news articles fetched from Finnhub, one row per article.
         columns:
-          - name: ID
+          - name: id
+            quote: true
             description: Unique article identifier from Finnhub.
             tests:
               - not_null
               - unique
-          - name: HEADLINE
+          - name: headline
+            quote: true
             description: News article headline.
             tests:
               - not_null
-          - name: DATETIME
+          - name: published_at
+            quote: true
             description: Article publish timestamp (converted from Unix epoch seconds).
             tests:
               - not_null
-          - name: CATEGORY
+          - name: category
+            quote: true
             description: News category (e.g., company, top news).
-          - name: SOURCE
+          - name: source
+            quote: true
             description: Publisher/news outlet name.
-          - name: RELATED
+          - name: related
+            quote: true
             description: Stock ticker symbol this article is related to (e.g., AAPL, TSLA).
             tests:
               - not_null
-          - name: SUMMARY
+          - name: summary
+            quote: true
             description: Short article summary text.
-          - name: URL
+          - name: url
+            quote: true
             description: Link to the full article.
-          - name: IMAGE
+          - name: image
+            quote: true
             description: URL of the article thumbnail image.
 
       # ----------------------------------------------------------------
       # STOCKS — loaded by: stocks_to_mongo_dagv3 → mongo_to_snowflake_dag
       # Source: Yahoo Finance (yfinance) via MongoDB staging
       # ----------------------------------------------------------------
-      - name: LASTN_FI_STOCKS
+      - name: STOCK_API_DAG_ABRAHAM_A
         description: Daily OHLCV stock data for S&P 500 symbols, one row per symbol per trading day.
         columns:
           - name: SYMBOL
             description: Stock ticker symbol (e.g., AAPL, MSFT).
             tests:
               - not_null
-          - name: TRADE_DATE
-            description: The trading date for this record.
+          - name: DATETIME
+            description: Date and time text for the trading record. 
             tests:
               - not_null
           - name: OPEN
@@ -91,22 +100,28 @@ sources:
       # WEATHER — loaded by: weather_to_snowflake_dag_v2
       # Source: Open-Meteo Historical API (financial hub cities)
       # ----------------------------------------------------------------
-      - name: LASTN_FI_WEATHER
+      - name: WEATHER_ABRAHAM_A
         description: Daily weather observations for financial hub cities, one row per city per day.
         columns:
-          - name: DATE
+          - name: date
+            quote: true
             description: The observation date.
             tests:
               - not_null
-          - name: CITY
+          - name: city
+            quote: true
             description: Financial hub city name (e.g., New York, London, Tokyo).
             tests:
               - not_null
-          - name: MAX_TEMP
+          - name: max_temp
+            quote: true
             description: Maximum temperature for the day (degrees Celsius).
-          - name: MIN_TEMP
+          - name: min_temp
+            quote: true
             description: Minimum temperature for the day (degrees Celsius).
-          - name: PRECIP
+          - name: precip
+            quote: true
             description: Total precipitation for the day (mm).
-          - name: MAX_WIND
+          - name: max_wind
+            quote: true
             description: Maximum wind speed for the day (km/h).
