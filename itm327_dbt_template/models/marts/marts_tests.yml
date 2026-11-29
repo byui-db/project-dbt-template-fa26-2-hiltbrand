@@ -4,6 +4,10 @@ models:
   - name: weather_market_conditions
     description: Daily weather conditions and market performance by city and date.
 
+    data_tests:
+      - unique:
+          column_name: "CITY || '|' || DATE"
+
     columns:
       - name: DATE
         description: Date of weather observation.
@@ -19,5 +23,3 @@ models:
         description: Difference between daily maximum temperature and historical average.
         data_tests:
           - not_null
-      # Composite-key uniqueness (CITY + DATE) is validated by
-      # tests/weather_market_unique_city_date.sql.

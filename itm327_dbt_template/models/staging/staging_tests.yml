@@ -1,4 +1,3 @@
-
 version: 2
 
 models:
@@ -10,6 +9,9 @@ models:
           - unique
 
   - name: raw_stocks
+    data_tests:
+      - unique:
+          column_name: "SYMBOL || '|' || TRADE_DATE"
     columns:
       - name: SYMBOL
         tests:
@@ -17,11 +19,11 @@ models:
       - name: TRADE_DATE
         tests:
           - not_null
-      - name: "SYMBOL || '|' || TRADE_DATE::VARCHAR"
-        tests:
-          - unique
 
   - name: raw_weather
+    data_tests:
+      - unique:
+          column_name: "CITY || '|' || DATE"
     columns:
       - name: CITY
         tests:
@@ -29,6 +31,3 @@ models:
       - name: DATE
         tests:
           - not_null
-      - name: "CITY || '|' || DATE::VARCHAR"
-        tests:
-          - unique

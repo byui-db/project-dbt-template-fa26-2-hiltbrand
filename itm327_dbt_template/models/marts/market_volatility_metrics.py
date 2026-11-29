@@ -78,4 +78,70 @@ def model(dbt, session):
     # TODO: Aggregate per symbol using .groupBy().agg()
     # TODO: Join Cortex sentiment scores via session.sql()
     # TODO: Return the final Snowpark DataFrame
-    pass
+
+    dbt.config(materialized="table")
+
+    # Reference warehouse models
+    stocks_df = dbt.ref("fct_daily_stocks")
+    news_df = dbt.ref("dim_news")
+
+    # Aggregate stock statistics by symbol
+    stock_stats = stocks_df.groupBy("SYMBOL").agg(
+
+        # Trading activity
+        count("TRADE_DATE").alias("TRADING_DAYS"),
+        min_("TRADE_DATE").alias("FIRST_TRADE_DATE"),
+        max_("TRADE_DATE").alias("LAST_TRADE_DATE"),
+
+        # Price range
+        max_("HIGH").alias("PERIOD_HIGH"),
+        min_("LOW").alias("PERIOD_LOW"),
+        avg("CLOSE").alias("AVG_CLOSE"),
+
+        # Volume
+        avg("VOLUME").alias("AVG_DAILY_VOLUME"),
+        sum_("VOLUME").alias("TOTAL_VOLUME"),
+
+        # Statistical features
+        avg("DAILY_RANGE").alias("AVG_DAILY_RANGE"),
+        stddev("PCT_CHANGE").alias("RETURN_VOLATILITY"),
+        avg("PCT_CHANGE").alias("AVG_DAILY_RETURN_PCT"),
+
+        # Direction counts
+        sum_(
+            when(col("DAILY_CHANGE") > 0, lit(1))
+            .otherwise(lit(0))
+        ).alias("UP_DAYS"),
+
+        sum_(
+            when(col("DAILY_CHANGE") < 0, lit(1))
+            .otherwise(lit(0))
+        ).alias("DOWN_DAYS")
+    )
+
+    # Create a temporary view of the news data
+    news_df.create_or_replace_temp_view("DS_NEWS")
+
+    # Aggregate headlines and calculate sentiment
+    sentiment_df = session.sql("""
+        SELECT
+            SYMBOL,
+            SNOWFLAKE.CORTEX.SENTIMENT(
+                LISTAGG(HEADLINE, '. ')
+                WITHIN GROUP (ORDER BY PUBLISHED_AT)
+            ) AS SENTIMENT_SCORE
+        FROM DS_NEWS
+        WHERE HEADLINE IS NOT NULL
+            AND TRIM(HEADLINE) <> ''
+        GROUP BY SYMBOL
+    """)
+
+    # Join stock statistics with news sentiment
+    final_df = stock_stats.join(
+        sentiment_df,
+        on="SYMBOL",
+        how="left"
+    )
+
+    # Return the final Snowpark DataFrame
+    return final_df
