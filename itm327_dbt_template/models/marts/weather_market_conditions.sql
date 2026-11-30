@@ -46,4 +46,43 @@
 -- ============================================================
 
 -- TODO: Write your SELECT statement below
-select 1 as placeholder  -- placeholder so the template compiles; DELETE this line when you write your own SELECT
+-- select 1 as placeholder  -- placeholder so the template compiles; DELETE this line when you write your own SELECT
+WITH stock_day_agg AS (
+    SELECT 
+        dd.date_key,
+        COUNT(s.symbol) as stocks_tracked,
+        AVG(s.pct_change) as avg_pct_change,
+        AVG(s.daily_range) as avg_daily_range,
+        SUM(s.VOLUME) as total_market_volume,
+        COUNT_IF(s.direction = 'UP') AS stocks_up,
+        COUNT_IF(s.direction = 'DOWN') AS stocks_down,
+        COUNT_IF(s.direction = 'FLAT') AS stocks_flat
+    FROM {{ ref('fct_daily_stocks') }} s
+    JOIN {{ ref('dim_date') }} dd ON dd.date_key = trade_date
+    GROUP BY dd.date_key
+)
+
+-- SELECT * FROM stock_day_agg;
+
+SELECT
+    w.date as date,
+    w.city,
+    w.max_temp,
+    w.min_temp,
+    w.precip,
+    w.wind_speed,
+    wc.avg_max_temp,
+    ABS(w.max_temp - wc.avg_max_temp) AS temp_deviation_from_normal,
+    s.stocks_tracked,
+    s.avg_pct_change,
+    s.stocks_up,
+    s.stocks_down,
+    s.stocks_flat
+FROM {{ ref('fct_daily_weather') }} AS w
+JOIN {{ ref('dim_date') }} AS dd
+    ON w.date::DATE = dd.date_key
+JOIN stock_day_agg AS s
+    ON dd.date_key = s.date_key
+JOIN {{ ref('dim_weather_cities') }} AS wc
+     ON w.city = wc.city
+ORDER BY w.date

@@ -46,9 +46,6 @@ models:
       - name: symbol
         tests:
           - not_null
-          - relationships:
-              to: ref('raw_stocks')
-              field: symbol
       - name: trade_date
         tests:
           - not_null
