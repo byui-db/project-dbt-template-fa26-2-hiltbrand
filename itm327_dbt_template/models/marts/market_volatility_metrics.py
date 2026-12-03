@@ -74,9 +74,54 @@ from snowflake.snowpark.functions import sum as sum_, when, lit
 
 def model(dbt, session):
     # TODO: Reference your warehouse models via dbt.ref()
+    stocks_df = dbt.ref('fct_daily_stocks')
+    news_df = dbt.ref('dim_news')
     # TODO: Compute derived columns before aggregation
+    stocks_df = stocks_df.with_column(
+        "IS_UP_DAY", when(col("DAILY_CHANGE") > 0, lit(1)).otherwise(lit(0))
+    )
+
+    stocks_df = stocks_df.with_column(
+        "IS_DOWN_DAY", when(col("DAILY_CHANGE") < 0, lit(1)).otherwise(lit(0))
+    )
     # TODO: Aggregate per symbol using .groupBy().agg()
+    
+    stats_df = stocks_df.groupBy("SYMBOL").agg(
+        count("*").alias("TRADING_DAYS"),
+        min_(col("TRADE_DATE")).alias("FIRST_TRADE_DATE"),
+        max_(col("TRADE_DATE")).alias("LAST_TRADE_DATE"),
+        max_(col("HIGH")).alias("PERIOD_HIGH"),
+        min_(col("LOW")).alias("PERIOD_LOW"),
+        avg(col("CLOSE")).alias("AVG_CLOSE"),
+        avg(col("VOLUME")).alias("AVG_DAILY_VOLUME"),
+        sum_(col("VOLUME")).alias("TOTAL_VOLUME"),
+        avg(col("DAILY_RANGE")).alias("AVG_DAILY_RANGE"),
+        stddev(col("PCT_CHANGE")).alias("RETURN_VOLATILITY"),
+        avg(col("PCT_CHANGE")).alias("AVG_DAILY_RETURN_PCT"),
+        sum_(col("IS_UP_DAY")).alias("UP_DAYS"),
+        sum_(col("IS_DOWN_DAY")).alias("DOWN_DAYS")
+    )
+
     # TODO: Join Cortex sentiment scores via session.sql()
+    
+    news_df.create_or_replace_temp_view("NEWS_FOR_SENTIMENT")
+
+    sentiment_df = session.sql("""
+        SELECT
+            SYMBOL,
+            SNOWFLAKE.CORTEX.SENTIMENT(
+                LISTAGG(HEADLINE, ' | ')
+                WITHIN GROUP (ORDER BY PUBLISHED_AT)
+            ) AS SENTIMENT_SCORE
+        FROM NEWS_FOR_SENTIMENT
+        GROUP BY SYMBOL
+    """)
+
+    final_df = stats_df.join(
+        sentiment_df, "SYMBOL", "left"
+    )
+
     # TODO: Return the final Snowpark DataFrame
+    
     # Placeholder so the template compiles; REPLACE this return with your own DataFrame.
-    return session.sql("select 1 as placeholder")
+    return final_df

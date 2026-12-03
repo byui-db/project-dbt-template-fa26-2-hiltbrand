@@ -1,0 +1,5 @@
+SELECT *
+FROM {{ ref('fct_daily_stocks') }}
+WHERE (DIRECTION = 'UP' AND DAILY_CHANGE <= 0)
+    OR (DIRECTION = 'DOWN' AND DAILY_CHANGE >= 0)
+    OR (DIRECTION = 'FLAT' AND DAILY_CHANGE <> 0)
