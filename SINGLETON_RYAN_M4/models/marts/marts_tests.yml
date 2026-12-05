@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: stock_news_daily
+    # grain is symbol + trade_date, same combined key unique as m5
+    data_tests:
+      - unique:
+          column_name: "SYMBOL || '|' || TRADE_DATE"
+    columns:
+      - name: SYMBOL
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_symbols')
+              field: SYMBOL
+      - name: TRADE_DATE
+        tests:
+          - not_null
+      - name: DIRECTION
+        tests:
+          - accepted_values:
+              values: ['UP', 'DOWN', 'FLAT']
+      - name: NEWS_ARTICLE_COUNT
+        tests:
+          - not_null
+      - name: ALL_TIME_HIGH
+        tests:
+          - not_null
