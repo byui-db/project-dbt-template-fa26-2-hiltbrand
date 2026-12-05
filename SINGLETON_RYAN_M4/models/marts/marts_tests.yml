@@ -26,3 +26,13 @@ models:
       - name: ALL_TIME_HIGH
         tests:
           - not_null
+
+  - name: market_volatility_metrics
+    columns:
+      - name: SYMBOL
+        tests:
+          - unique
+          - not_null
+      - name: TRADING_DAYS
+        tests:
+          - not_null

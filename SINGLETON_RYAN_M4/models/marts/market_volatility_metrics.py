@@ -74,9 +74,58 @@ from snowflake.snowpark.functions import sum as sum_, when, lit
 
 def model(dbt, session):
     # TODO: Reference your warehouse models via dbt.ref()
+    stocks_df = dbt.ref('fct_daily_stocks')
+    news_df = dbt.ref('dim_news')
+
     # TODO: Compute derived columns before aggregation
+    stocks_df = stocks_df.with_column('IS_UP', when(col('DAILY_CHANGE') > 0, 1).otherwise(0))
+    stocks_df = stocks_df.with_column('IS_DOWN', when(col('DAILY_CHANGE') < 0, 1).otherwise(0))
+
     # TODO: Aggregate per symbol using .groupBy().agg()
+    metrics_df = stocks_df.group_by('SYMBOL').agg(
+        count(col('TRADE_DATE')).alias('TRADING_DAYS'),
+        min_(col('TRADE_DATE')).alias('FIRST_TRADE_DATE'),
+        max_(col('TRADE_DATE')).alias('LAST_TRADE_DATE'),
+        max_(col('HIGH')).alias('PERIOD_HIGH'),
+        min_(col('LOW')).alias('PERIOD_LOW'),
+        avg(col('CLOSE')).alias('AVG_CLOSE'),
+        avg(col('VOLUME')).alias('AVG_DAILY_VOLUME'),
+        sum_(col('VOLUME')).alias('TOTAL_VOLUME'),
+        avg(col('DAILY_RANGE')).alias('AVG_DAILY_RANGE'),
+        stddev(col('PCT_CHANGE')).alias('RETURN_VOLATILITY'),
+        avg(col('PCT_CHANGE')).alias('AVG_DAILY_RETURN_PCT'),
+        sum_(col('IS_UP')).alias('UP_DAYS'),
+        sum_(col('IS_DOWN')).alias('DOWN_DAYS')
+    )
+
     # TODO: Join Cortex sentiment scores via session.sql()
+    # cortex cant take thousands of headlines at once so just use the latest 20 per symbol
+    news_df.create_or_replace_temp_view('NEWS_FOR_SENTIMENT')
+    sentiment_df = session.sql("""
+        with recent as (
+            select symbol, headline,
+                   row_number() over (partition by symbol order by published_at desc) as rn
+            from NEWS_FOR_SENTIMENT
+            where headline is not null
+        ),
+        headlines_by_symbol as (
+            select symbol, listagg(headline, '. ') within group (order by rn) as headlines
+            from recent
+            where rn <= 20
+            group by symbol
+        )
+        select symbol as SENT_SYMBOL,
+               snowflake.cortex.sentiment(headlines) as SENTIMENT_SCORE
+        from headlines_by_symbol
+    """)
+
+    final_df = metrics_df.join(sentiment_df, metrics_df['SYMBOL'] == sentiment_df['SENT_SYMBOL'], 'left')
+
     # TODO: Return the final Snowpark DataFrame
-    # Placeholder so the template compiles; REPLACE this return with your own DataFrame.
-    return session.sql("select 1 as placeholder")
+    return final_df.select(
+        'SYMBOL', 'TRADING_DAYS', 'FIRST_TRADE_DATE', 'LAST_TRADE_DATE',
+        'PERIOD_HIGH', 'PERIOD_LOW', 'AVG_CLOSE',
+        'AVG_DAILY_VOLUME', 'TOTAL_VOLUME',
+        'AVG_DAILY_RANGE', 'RETURN_VOLATILITY', 'AVG_DAILY_RETURN_PCT',
+        'UP_DAYS', 'DOWN_DAYS', 'SENTIMENT_SCORE'
+    )
