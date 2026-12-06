@@ -46,9 +46,9 @@ SELECT
     , close
     , volume
     , high - low AS daily_range
-    , open - close AS daily_change
+    , close - open AS daily_change
     , CASE
-          WHEN open <> 0 THEN ROUND((open - close) / open, 4)
+          WHEN open <> 0 THEN ROUND((close - open) / open, 4)
           ELSE 0
       END AS pct_change
     , CASE

@@ -70,6 +70,8 @@
 from snowflake.snowpark.functions import col, avg, stddev, count
 from snowflake.snowpark.functions import max as max_, min as min_
 from snowflake.snowpark.functions import sum as sum_, when, lit
+from snowflake.snowpark.functions import listagg
+
 
 
 def model(dbt, session):
@@ -79,4 +81,56 @@ def model(dbt, session):
     # TODO: Join Cortex sentiment scores via session.sql()
     # TODO: Return the final Snowpark DataFrame
     # Placeholder so the template compiles; REPLACE this return with your own DataFrame.
-    return session.sql("select 1 as placeholder")
+    
+    daily_stocks = dbt.ref("fct_daily_stocks")
+
+    news = dbt.ref("dim_news")
+
+    symbol_headlines = (
+    news
+    .group_by("SYMBOL")
+    .agg(
+        listagg("HEADLINE", ", ").alias("HEADLINES")
+    )
+    )
+
+    symbol_headlines.create_or_replace_temp_view("SYMBOL_HEADLINES")
+
+    symbol_headlines_with_sentiment = session.sql("""
+    SELECT
+        SYMBOL,
+        HEADLINES,
+        SNOWFLAKE.CORTEX.SENTIMENT(HEADLINES) AS SENTIMENT_SCORE
+    FROM SYMBOL_HEADLINES
+    """)
+    
+
+    market_volatility_query = (
+        daily_stocks
+        .group_by("symbol")
+        .agg(
+            count(col("TRADE_DATE")).alias("TRADING_DAYS"),
+            min_(col("TRADE_DATE")).alias("FIRST_TRADE_DATE"),
+            max_(col("TRADE_DATE")).alias("LAST_TRADE_DATE"),
+            max_(col("HIGH")).alias("PERIOD_HIGH"),
+            min_(col("LOW")).alias("PERIOD_LOW"),
+            avg(col("CLOSE")).alias("AVG_CLOSE"),
+            avg(col("VOLUME")).alias("AVG_DAILY_VOLUME"),
+            sum_(col("VOLUME")).alias("TOTAL_VOLUME"),
+            avg(col("DAILY_RANGE")).alias("AVG_DAILY_RANGE"),
+            stddev(col("PCT_CHANGE")).alias("RETURN_VOLATILITY"),
+            avg(col("PCT_CHANGE")).alias("AVG_DAILY_RETURN_PCT"),
+            count(
+                when(col("PCT_CHANGE") > 0, lit(1))
+            ).alias("UP_DAYS"), 
+            count(
+                when(col("PCT_CHANGE") < 0, lit(1))
+            ).alias("DOWN_DAYS")
+        )
+    )
+
+    market_volatility_sentiment = market_volatility_query.join(symbol_headlines_with_sentiment,
+             market_volatility_query["SYMBOL"] == symbol_headlines_with_sentiment["SYMBOL"],
+            how="left")
+    
+    return market_volatility_sentiment
