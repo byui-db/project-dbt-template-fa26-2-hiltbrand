@@ -99,10 +99,17 @@ def model(dbt, session):
     symbol_headlines_with_sentiment = session.sql("""
     SELECT
         SYMBOL,
-        HEADLINES,
         SNOWFLAKE.CORTEX.SENTIMENT(HEADLINES) AS SENTIMENT_SCORE
     FROM SYMBOL_HEADLINES
     """)
+    
+    sentiment = (
+    symbol_headlines_with_sentiment
+    .select(
+        col("SYMBOL").alias("NEWS_SYMBOL"),
+        col("SENTIMENT_SCORE")
+    )
+    )
     
 
     market_volatility_query = (
@@ -129,8 +136,17 @@ def model(dbt, session):
         )
     )
 
-    market_volatility_sentiment = market_volatility_query.join(symbol_headlines_with_sentiment,
-             market_volatility_query["SYMBOL"] == symbol_headlines_with_sentiment["SYMBOL"],
-            how="left")
+    market_volatility_sentiment = (
+        market_volatility_query
+        .join(
+            sentiment,
+            market_volatility_query["SYMBOL"] == sentiment["NEWS_SYMBOL"],
+            how="left"
+        )
+        .select(
+        market_volatility_query["*"],
+        sentiment["SENTIMENT_SCORE"]
+        )
+    )
     
     return market_volatility_sentiment

@@ -40,53 +40,55 @@
 -- ORDER BY dd.date_key DESC;
 
 
-    -- SELECT
-    --     COUNT(symbol),
-    --     COUNT(*)
-    -- FROM PROJECT_DB.STAGING.FCT_DAILY_STOCKS_SHAWA 
-    -- GROUP BY
-    --     trade_date,
-    --     symbol
-    -- HAVING COUNT(*) > 1
+--     SELECT
+--         COUNT(symbol),
+--         COUNT(*)
+--     FROM PROJECT_DB.STAGING.FCT_DAILY_STOCKS_SHAWA 
+--     GROUP BY
+--         trade_date,
+--         symbol
+--     HAVING COUNT(*) > 1
 
-WITH stock_day_agg AS (
-    SELECT 
-        dd.date_key,
-        COUNT(s.symbol) as stocks_tracked,
-        AVG(s.pct_change) as avg_pct_change,
-        AVG(s.daily_range) as avg_daily_range,
-        SUM(s.VOLUME) as total_market_volume,
-        COUNT_IF(s.direction = 'UP') AS stocks_up,
-        COUNT_IF(s.direction = 'DOWN') AS stocks_down,
-        COUNT_IF(s.direction = 'FLAT') AS stocks_flat
-    FROM PROJECT_DB.STAGING.FCT_DAILY_STOCKS_SHAWA s
-    JOIN PROJECT_DB.MODELED.DIM_DATE_SHAWA dd ON dd.date_key = trade_date
-    GROUP BY dd.date_key
-)
+-- WITH stock_day_agg AS (
+--     SELECT 
+--         dd.date_key,
+--         COUNT(s.symbol) as stocks_tracked,
+--         AVG(s.pct_change) as avg_pct_change,
+--         AVG(s.daily_range) as avg_daily_range,
+--         SUM(s.VOLUME) as total_market_volume,
+--         COUNT_IF(s.direction = 'UP') AS stocks_up,
+--         COUNT_IF(s.direction = 'DOWN') AS stocks_down,
+--         COUNT_IF(s.direction = 'FLAT') AS stocks_flat
+--     FROM PROJECT_DB.STAGING.FCT_DAILY_STOCKS_SHAWA s
+--     JOIN PROJECT_DB.MODELED.DIM_DATE_SHAWA dd ON dd.date_key = trade_date
+--     GROUP BY dd.date_key
+-- )
 
--- SELECT * FROM stock_day_agg;
+-- -- SELECT * FROM stock_day_agg;
 
-SELECT
-    w.date,
-    w.city,
-    w.max_temp,
-    w.min_temp,
-    w.precip,
-    w.wind_speed,
-    wc.avg_max_temp,
-    ABS(w.max_temp - wc.avg_max_temp) AS temp_deviation_from_normal,
-    s.stocks_tracked,
-    s.avg_pct_change,
-    s.stocks_up,
-    s.stocks_down,
-    s.stocks_flat
-FROM PROJECT_DB.MODELED.FCT_DAILY_WEATHER_SHAWA AS w
-JOIN PROJECT_DB.MODELED.DIM_DATE_SHAWA AS dd
-    ON w.date::DATE = dd.date_key
-JOIN stock_day_agg AS s
-    ON dd.date_key = s.date_key
-JOIN PROJECT_DB.MODELED.DIM_WEATHER_CITIES_SHAWA AS wc
-     ON w.city = wc.city
-ORDER BY w.date;
+-- SELECT
+--     w.date,
+--     w.city,
+--     w.max_temp,
+--     w.min_temp,
+--     w.precip,
+--     w.wind_speed,
+--     wc.avg_max_temp,
+--     ABS(w.max_temp - wc.avg_max_temp) AS temp_deviation_from_normal,
+--     s.stocks_tracked,
+--     s.avg_pct_change,
+--     s.stocks_up,
+--     s.stocks_down,
+--     s.stocks_flat
+-- FROM PROJECT_DB.MODELED.FCT_DAILY_WEATHER_SHAWA AS w
+-- JOIN PROJECT_DB.MODELED.DIM_DATE_SHAWA AS dd
+--     ON w.date::DATE = dd.date_key
+-- JOIN stock_day_agg AS s
+--     ON dd.date_key = s.date_key
+-- JOIN PROJECT_DB.MODELED.DIM_WEATHER_CITIES_SHAWA AS wc
+--      ON w.city = wc.city
+-- ORDER BY w.date;
+
+SELECT * FROM PROJECT_DB.STAGING.MARKET_VOLATILITY_METRICS_SHAWA;
     
         
