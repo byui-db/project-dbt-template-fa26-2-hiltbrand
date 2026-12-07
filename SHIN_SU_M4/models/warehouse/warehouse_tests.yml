@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - unique
+
+  - name: dim_symbols
+    columns:
+      - name: symbol
+        data_tests:
+          - not_null
+          - unique
+
+  - name: dim_weather_cities
+    columns:
+      - name: city
+        data_tests:
+          - not_null
+          - unique
+
+  - name: dim_news
+    columns:
+      - name: id
+        data_tests:
+          - not_null
+          - unique
+      - name: symbol
+        data_tests:
+          - not_null
+      - name: date_key
+        data_tests:
+          - not_null
+
+  - name: fct_daily_stocks
+    data_tests:
+      - unique:
+          column_name: "SYMBOL || '|' || TO_VARCHAR(TRADE_DATE)"
+    columns:
+      - name: symbol
+        data_tests:
+          - not_null
+      - name: trade_date
+        data_tests:
+          - not_null
+      - name: direction
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['UP', 'DOWN', 'FLAT']
+
+  - name: fct_daily_weather
+    data_tests:
+      - unique:
+          column_name: "CITY || '|' || TO_VARCHAR(DATE)"
+    columns:
+      - name: city
+        data_tests:
+          - not_null
+      - name: date
+        data_tests:
+          - not_null

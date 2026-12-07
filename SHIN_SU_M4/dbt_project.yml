@@ -30,7 +30,9 @@ models:
   itm327:
     staging:
       +materialized: view
+      +schema: STAGING
     warehouse:
       +materialized: table
+      +schema: MODELED
     marts:
       +materialized: table
