@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  # -------------------------------------------------------------
+  # STOCK_NEWS_DAILY: Composite Primary Key (SYMBOL + TRADE_DATE)
+  # -------------------------------------------------------------
+  - name: stock_news_daily
+    description: "DA mart combining daily stock performance, symbol benchmarks, and daily news headlines."
+    tests:
+      - unique_combination_of_columns:
+          combination_of_columns:
+            - SYMBOL
+            - TRADE_DATE
+    columns:
+      - name: SYMBOL
+        tests:
+          - not_null
+      - name: TRADE_DATE
+        tests:
+          - not_null
+      - name: DIRECTION
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['UP', 'DOWN', 'FLAT']
+      - name: NEWS_ARTICLE_COUNT
+        tests:
+          - not_null
+
+  # -------------------------------------------------------------
+  # MARKET_VOLATILITY_METRICS: Single-Column Primary Key (SYMBOL)
+  # -------------------------------------------------------------
+  - name: market_volatility_metrics
+    description: "DS mart with per-symbol volatility features and Cortex AI news sentiment scores."
+    columns:
+      - name: SYMBOL
+        tests:
+          - not_null
+          - unique
+      - name: TRADING_DAYS
+        tests:
+          - not_null
+          - is_positive_amount
+      - name: LAST_TRADE_DATE
+        tests:
+          - not_null
+      - name: RETURN_VOLATILITY
+        description: "Standard deviation of daily percentage return (PCT_CHANGE) per symbol."
+      - name: AVG_DAILY_RETURN_PCT
+        description: "Average daily percentage return (PCT_CHANGE) per symbol."
+      - name: UP_DAYS
+        description: "Count of trading days with positive DAILY_CHANGE."
+      - name: DOWN_DAYS
+        description: "Count of trading days with negative DAILY_CHANGE."
+      - name: SENTIMENT_SCORE
+        description: "Snowflake Cortex AI sentiment score (-1 to +1) computed on aggregated news headlines per symbol."
