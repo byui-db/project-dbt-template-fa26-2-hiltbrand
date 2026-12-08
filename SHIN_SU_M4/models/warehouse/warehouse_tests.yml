@@ -3,50 +3,70 @@ version: 2
 models:
   - name: dim_date
     columns:
-      - name: date_key
+      - name: DATE_KEY
         data_tests:
           - not_null
           - unique
 
   - name: dim_symbols
     columns:
-      - name: symbol
+      - name: SYMBOL_KEY
+        data_tests:
+          - not_null
+          - unique
+      - name: SYMBOL
         data_tests:
           - not_null
           - unique
 
   - name: dim_weather_cities
     columns:
-      - name: city
+      - name: CITY_KEY
+        data_tests:
+          - not_null
+          - unique
+      - name: CITY
         data_tests:
           - not_null
           - unique
 
   - name: dim_news
     columns:
-      - name: id
+      - name: ID
         data_tests:
           - not_null
           - unique
-      - name: symbol
+      - name: SYMBOL
         data_tests:
           - not_null
-      - name: date_key
+      - name: DATE_KEY
         data_tests:
           - not_null
 
   - name: fct_daily_stocks
     data_tests:
       - unique:
-          column_name: "SYMBOL || '|' || TO_VARCHAR(TRADE_DATE)"
+          column_name: "SYMBOL || '|' || TRADE_DATE"
     columns:
-      - name: symbol
+      - name: SYMBOL_KEY
         data_tests:
           - not_null
-      - name: trade_date
+          - relationships:
+              to: ref('dim_symbols')
+              field: SYMBOL_KEY
+      - name: DATE_KEY
         data_tests:
           - not_null
-      - name: direction
+          - relationships:
+              to: ref('dim_date')
+              field: DATE_KEY
+      - name: SYMBOL
+        data_tests:
+          - not_null
+      - name: TRADE_DATE
+        data_tests:
+          - not_null
+      - name: DIRECTION
         data_tests:
           - not_null
           - accepted_values:
@@ -55,11 +75,23 @@ models:
   - name: fct_daily_weather
     data_tests:
       - unique:
-          column_name: "CITY || '|' || TO_VARCHAR(DATE)"
+          column_name: "CITY || '|' || DATE"
     columns:
-      - name: city
+      - name: CITY_KEY
         data_tests:
           - not_null
-      - name: date
+          - relationships:
+              to: ref('dim_weather_cities')
+              field: CITY_KEY
+      - name: DATE_KEY
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: DATE_KEY
+      - name: CITY
+        data_tests:
+          - not_null
+      - name: DATE
         data_tests:
           - not_null
