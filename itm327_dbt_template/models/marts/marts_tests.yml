@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: weather_market_conditions
+    description: "One row per city per day showing weather and stocks values."
+
+    columns:
+      - name: date
+        description: "Unique identifier for each row."
+        tests:
+          - not_null
+
+      - name: city
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["London", "Tokyo", "New York"]
+
+      - name: temp_deviation_from_normal
+        tests:
+          - not_null
+          - is_positive_amount
