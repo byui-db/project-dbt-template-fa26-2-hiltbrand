@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: raw_news
+    description: Cleaned financial news articles.
+    columns:
+      - name: id
+        data_tests:
+          - not_null
+          - unique
+      - name: datetime
+        data_tests:
+          - not_null
+      - name: related
+        data_tests:
+          - not_null
+
+  - name: raw_stocks
+    description: Cleaned daily stock trading records.
+    data_tests:
+      - unique:
+          column_name: "SYMBOL || '|' || TO_VARCHAR(TRADE_DATE)"
+    columns:
+      - name: symbol
+        data_tests:
+          - not_null
+      - name: trade_date
+        data_tests:
+          - not_null
+
+  - name: raw_weather
+    description: Cleaned daily weather observations.
+    data_tests:
+      - unique:
+          column_name: "CITY || '|' || TO_VARCHAR(DATE)"
+    columns:
+      - name: city
+        data_tests:
+          - not_null
+      - name: date
+        data_tests:
+          - not_null
