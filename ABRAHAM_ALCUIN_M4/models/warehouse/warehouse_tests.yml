@@ -1,0 +1,130 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: DATE_KEY
+        tests:
+          - not_null
+          - unique
+
+      - name: FULL_DATE
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_symbols
+    columns:
+      - name: SYMBOL_KEY
+        tests:
+          - not_null
+          - unique
+
+      - name: SYMBOL
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_weather_cities
+    columns:
+      - name: CITY_KEY
+        tests:
+          - not_null
+          - unique
+
+      - name: CITY
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_news
+    columns:
+      - name: NEWS_KEY
+        tests:
+          - not_null
+          - unique
+
+      - name: ID
+        tests:
+          - not_null
+          - unique
+
+      - name: SYMBOL_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_symbols')
+              field: SYMBOL_KEY
+
+      - name: DATE_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: DATE_KEY
+
+      - name: SYMBOL
+        tests:
+          - not_null
+
+  - name: fct_daily_stocks
+    data_tests:
+      - unique:
+          column_name: "SYMBOL_KEY || '|' || DATE_KEY"
+
+    columns:
+      - name: SYMBOL_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_symbols')
+              field: SYMBOL_KEY
+
+      - name: DATE_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: DATE_KEY
+
+      - name: SYMBOL
+        tests:
+          - not_null
+
+      - name: TRADE_DATE
+        tests:
+          - not_null
+
+      - name: DIRECTION
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['UP', 'DOWN', 'FLAT']
+
+  - name: fct_daily_weather
+    data_tests:
+      - unique:
+          column_name: "CITY_KEY || '|' || DATE_KEY"
+
+    columns:
+      - name: CITY_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_weather_cities')
+              field: CITY_KEY
+
+      - name: DATE_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: DATE_KEY
+
+      - name: CITY
+        tests:
+          - not_null
+
+      - name: DATE
+        tests:
+          - not_null

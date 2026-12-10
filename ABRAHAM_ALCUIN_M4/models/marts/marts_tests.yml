@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stock_news_daily
+    data_tests:
+      - unique:
+          column_name: "SYMBOL_KEY || '|' || DATE_KEY"
+
+    columns:
+      - name: SYMBOL_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_symbols')
+              field: SYMBOL_KEY
+
+      - name: DATE_KEY
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: DATE_KEY
+
+      - name: SYMBOL
+        tests:
+          - not_null
+
+      - name: TRADE_DATE
+        tests:
+          - not_null
+
+      - name: NEWS_ARTICLE_COUNT
+        tests:
+          - not_null
