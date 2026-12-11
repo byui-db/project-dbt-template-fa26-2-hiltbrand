@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: stock_news_daily
+    description: Daily stock performance enriched with news coverage.
+    data_tests:
+      - unique:
+          column_name: "SYMBOL || '|' || TRADE_DATE"
+    columns:
+      - name: SYMBOL
+        data_tests:
+          - not_null
+      - name: TRADE_DATE
+        data_tests:
+          - not_null
+      - name: NEWS_ARTICLE_COUNT
+        data_tests:
+          - not_null
+      - name: DIRECTION
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['UP', 'DOWN', 'FLAT']
