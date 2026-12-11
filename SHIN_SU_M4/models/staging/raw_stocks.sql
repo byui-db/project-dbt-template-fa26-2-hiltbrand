@@ -9,7 +9,6 @@ WITH cleaned AS (
         volume::NUMBER(38,0) AS volume,
         datetime AS source_datetime,
         id AS source_id
-
     FROM {{ source('snowbearair', 'STOCK_SHIN_S') }}
 )
 
@@ -22,6 +21,8 @@ SELECT
     close,
     volume
 FROM cleaned
+WHERE open IS NOT NULL
+    AND close IS NOT NULL
 
 QUALIFY ROW_NUMBER() OVER (
     PARTITION BY symbol, trade_date
